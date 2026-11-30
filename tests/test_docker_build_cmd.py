@@ -34,7 +34,7 @@ class TestDockerBuildCmdBasics:
 
         assert cmd.startswith("docker run --rm ")
         assert f"-v {mpy_root}:{mpy_root} -w {mpy_root}" in cmd
-        assert "micropython/build-micropython-arm" in cmd
+        assert " micropython/build-micropython-arm:trixie " in cmd
         assert "bash -c " in cmd
         assert "make -C mpy-cross && " in cmd
         assert "make -C ports/stm32 BOARD=PYBV11 submodules && " in cmd

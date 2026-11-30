@@ -38,6 +38,10 @@ Build a board, with optional variant:
 mpbuild build BOARD [VARIANT]
 ```
 
+The shared ARM build image is `micropython/build-micropython-arm:trixie`.
+This includes `ALIF_ENSEMBLE` and ARM variants of Raspberry Pi boards. The
+RP2350 `RISCV` variant keeps its dedicated image, and WebAssembly stays on Bookworm.
+
 Remove build artifacts:
 
 ```bash

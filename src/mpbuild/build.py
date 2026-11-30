@@ -65,7 +65,7 @@ def get_main_git_directory(mpy_dir: Path) -> Path | None:
     return None
 
 
-ARM_BUILD_CONTAINER = "micropython/build-micropython-arm"
+ARM_BUILD_CONTAINER = "micropython/build-micropython-arm:trixie"
 WIN_BUILD_CONTAINER = "micropython/build-micropython-win-mingw:latest"
 ESP_IDF_CONTAINER = "espressif/idf"
 ESP_IDF_FALLBACK_VERSION = "v5.4.2"
@@ -82,7 +82,7 @@ BUILD_CONTAINERS = {
     "esp32": f"{ESP_IDF_CONTAINER}:{ESP_IDF_FALLBACK_VERSION}",
     "esp8266": "larsks/esp-open-sdk",
     "unix": "gcc:12-bookworm",  # Special, doesn't have boards
-    "webassembly": ARM_BUILD_CONTAINER,  # installs emsdk on first build
+    "webassembly": "micropython/build-micropython-arm:bookworm",  # installs emsdk on first build
     "windows": WIN_BUILD_CONTAINER,  # cross compile linux to windows
     "baochip": "micropython/build-micropython-baochip",  # xPack RISC-V + pure25519
 }
@@ -194,20 +194,15 @@ def get_build_container(board: Board, variant: str | None = None) -> str:
     2. CI workflow (``IDF_NEWEST_VER`` in ``.github/workflows/ports_esp32.yml``)
     3. Hardcoded fallback version
 
-    Example: board="RPI_PICO" => "micropython/build-micropython-arm"
-    Example: board="RPI_PICO", variant="RISCV" => "micropython/build-micropython-rp2350riscv"
+    Example: board="RPI_PICO" => "micropython/build-micropython-arm:trixie"
+    Example: board="RPI_PICO2", variant="RISCV" => "micropython/build-micropython-rp2350riscv"
     Example: board="ESP32_GENERIC" => "espressif/idf:v5.5.1" (auto-detected)
     """
     port = board.port
 
-    if port.name == "rp2":
-        if variant == "RISCV":
-            # Special case: This board supports an ARM core as default
-            # and a RISC-V core as a variant
-            return "micropython/build-micropython-rp2350riscv"
-
-        # RP2 requires a recent version of gcc
-        return "micropython/build-micropython-arm:bookworm"
+    if port.name == "rp2" and variant == "RISCV":
+        # RP2350 supports a RISC-V core as an alternative to its default ARM core.
+        return "micropython/build-micropython-rp2350riscv"
 
     if port.name == "esp32":
         idf_version = detect_idf_version(port.directory_repo, board.mcu)
