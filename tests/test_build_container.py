@@ -6,7 +6,6 @@ import pytest
 
 from mpbuild.board_database import Database
 from mpbuild.build import (
-    ARM_BUILD_CONTAINER,
     ESP_IDF_CONTAINER,
     ESP_IDF_FALLBACK_VERSION,
     WIN_BUILD_CONTAINER,
@@ -25,6 +24,8 @@ target: esp32
 version: 2.0.0
 """
 
+EXPECTED_ARM_IMAGE = "micropython/build-micropython-arm:trixie"
+
 
 # ===================================================================
 # Simple ports: direct lookup in BUILD_CONTAINERS
@@ -33,12 +34,12 @@ class TestSimplePorts:
     @pytest.mark.parametrize(
         "port_name, expected",
         [
-            ("stm32", ARM_BUILD_CONTAINER),
-            ("nrf", ARM_BUILD_CONTAINER),
-            ("mimxrt", ARM_BUILD_CONTAINER),
-            ("renesas-ra", ARM_BUILD_CONTAINER),
-            ("samd", ARM_BUILD_CONTAINER),
-            ("alif", ARM_BUILD_CONTAINER),
+            ("stm32", EXPECTED_ARM_IMAGE),
+            ("nrf", EXPECTED_ARM_IMAGE),
+            ("mimxrt", EXPECTED_ARM_IMAGE),
+            ("renesas-ra", EXPECTED_ARM_IMAGE),
+            ("samd", EXPECTED_ARM_IMAGE),
+            ("alif", EXPECTED_ARM_IMAGE),
             ("psoc6", "ifxmakers/mpy-mtb-ci"),
             ("psoc-edge", "micropython/build-micropython-psoc-edge"),
             ("esp8266", "larsks/esp-open-sdk"),
@@ -57,10 +58,9 @@ class TestSimplePorts:
         assert get_build_container(db.boards["unix"]) == "gcc:12-bookworm"
 
     def test_webassembly_special_port(self, mpy_root):
-        """The 'webassembly' special port reuses the ARM build container; emsdk
-        is installed at build time via tools/ci.sh."""
-        db = Database(mpy_root)
-        assert get_build_container(db.boards["webassembly"]) == ARM_BUILD_CONTAINER
+        """WebAssembly keeps the Bookworm image for its emsdk build."""
+        board = Database(mpy_root).boards["webassembly"]
+        assert get_build_container(board) == "micropython/build-micropython-arm:bookworm"
 
     def test_windows_special_port(self, mpy_root):
         """The 'windows' special port resolves to the MinGW cross-compile container."""
@@ -79,17 +79,13 @@ class TestSimplePorts:
 
 
 # ===================================================================
-# rp2 — has its own resolution path (default + RISCV variant)
+# rp2 — shared ARM default with a RISC-V override
 # ===================================================================
 class TestRp2:
-    def test_default_returns_arm_bookworm(self, mpy_root, make_board):
-        """rp2 needs a recent gcc; default resolves to the arm:bookworm image."""
+    def test_default_returns_arm_trixie(self, mpy_root, make_board):
         make_board("rp2", "RPI_PICO", mcu="rp2040")
         db = Database(mpy_root)
-        assert (
-            get_build_container(db.boards["RPI_PICO"])
-            == "micropython/build-micropython-arm:bookworm"
-        )
+        assert get_build_container(db.boards["RPI_PICO"]) == EXPECTED_ARM_IMAGE
 
     def test_riscv_variant_uses_dedicated_image(self, mpy_root, make_board):
         """The RISCV variant (rp2350) uses its own dedicated container."""
@@ -106,18 +102,14 @@ class TestRp2:
         )
 
     def test_non_riscv_variant_uses_default(self, mpy_root, make_board):
-        """Other rp2 variants still get the regular arm:bookworm container."""
         make_board(
             "rp2",
             "WEACTSTUDIO",
             mcu="rp2040",
             variants={"FLASH_2M": "2 MB flash"},
         )
-        db = Database(mpy_root)
-        assert (
-            get_build_container(db.boards["WEACTSTUDIO"], variant="FLASH_2M")
-            == "micropython/build-micropython-arm:bookworm"
-        )
+        board = Database(mpy_root).boards["WEACTSTUDIO"]
+        assert get_build_container(board, variant="FLASH_2M") == EXPECTED_ARM_IMAGE
 
 
 # ===================================================================
